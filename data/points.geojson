@@ -1,0 +1,32 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [2.4415, 48.8615] },
+      "properties": {
+        "candidat": "Jean-Luc Mélenchon",
+        "lieu": "Exemple 1",
+        "explication": "EXEMPLE — remplace ce texte par ton explication (score dans le bureau de vote, contexte du quartier…)."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [2.3045, 48.8710] },
+      "properties": {
+        "candidat": "Macron",
+        "lieu": "Exemple 2",
+        "explication": "EXEMPLE — le champ candidat accepte aussi le nom seul."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [4.8357, 45.7640] },
+      "properties": {
+        "candidat": "Marine Le Pen",
+        "lieu": "Exemple 3",
+        "explication": "EXEMPLE — texte affiché après la réponse et dans le bilan."
+      }
+    }
+  ]
+}

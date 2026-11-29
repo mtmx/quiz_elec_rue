@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Présidentielle 2022 — Panoramax</title>
+
+  <!-- Visionneuse Panoramax (web component <pnx-photo-viewer>) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@panoramax/web-viewer@4.4.0/build/index.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@panoramax/web-viewer@4.4.0/build/index.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Devine le vote du quartier</h1>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <!-- Écran d'accueil -->
+  <section id="screen-start" class="screen screen-center">
+    <div class="card">
+      <h2>Présidentielle 2022 — 1<sup>er</sup> tour</h2>
+      <p>
+        Pour chaque question, explore la rue autour d'un bureau de vote grâce aux photos
+        <a href="https://panoramax.fr" target="_blank" rel="noopener">Panoramax</a>,
+        puis devine quel candidat y a réalisé un score remarquable.
+      </p>
+      <p class="muted">10 questions tirées au hasard.</p>
+      <button id="btn-start" class="btn btn-primary" disabled>Chargement des données…</button>
+      <p id="start-error" class="error" hidden></p>
+    </div>
+  </section>
+
+  <!-- Écran de jeu -->
+  <section id="screen-quiz" class="screen" hidden>
+    <aside class="panel">
+      <p class="question-label" id="question-label"></p>
+      <p class="question-text">Quel candidat a fait un score remarquable près d'ici ?</p>
+
+      <div class="choices" id="choices"></div>
+
+      <div class="feedback" id="feedback" hidden>
+        <p class="verdict" id="verdict"></p>
+        <p class="lieu" id="lieu"></p>
+        <p class="explanation" id="explanation"></p>
+        <button id="btn-next" class="btn btn-primary">Question suivante</button>
+      </div>
+    </aside>
+
+    <main class="viewer-wrap">
+      <div id="viewer-container" class="viewer"></div>
+      <div id="viewer-status" class="viewer-status">Recherche d'une photo…</div>
+    </main>
+  </section>
+
+  <!-- Écran de bilan -->
+  <section id="screen-end" class="screen screen-center" hidden>
+    <div class="card card-wide">
+      <h2>Bilan</h2>
+      <p class="score" id="final-score"></p>
+      <p class="muted" id="final-comment"></p>
+      <ol class="recap" id="recap"></ol>
+      <button id="btn-restart" class="btn btn-primary">Rejouer</button>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

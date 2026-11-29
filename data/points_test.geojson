@@ -1,0 +1,13 @@
+{
+"type": "FeatureCollection",
+"name": "points_test",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "candidat": "PÉCRESSE Valérie", "lieu": "Borgo (Haute-Corse)", "explication": "27% de suffrage pour PÉCRESSE Valérie", "lon": 9.4097780649456606, "lat": 42.552244457847955 }, "geometry": { "type": "Point", "coordinates": [ 9.409778064945661, 42.552244457847955 ] } },
+{ "type": "Feature", "properties": { "candidat": "JADOT Yannick", "lieu": "Rennes (Ille-et-Vilaine)", "explication": "14% de suffrage pour JADOT Yannick", "lon": -1.6651668859665878, "lat": 48.107478432346113 }, "geometry": { "type": "Point", "coordinates": [ -1.665166885966588, 48.107478432346113 ] } },
+{ "type": "Feature", "properties": { "candidat": "LASSALLE Jean", "lieu": "Hasparren (Pyrénées-Atlantiques)", "explication": "22% de suffrage pour LASSALLE Jean", "lon": -1.3144129293002844, "lat": 43.38214826163933 }, "geometry": { "type": "Point", "coordinates": [ -1.314412929300284, 43.38214826163933 ] } },
+{ "type": "Feature", "properties": { "candidat": "LE PEN Marine", "lieu": "Ecuelle (Haute-Saône)", "explication": "69% de suffrage pour LE PEN Marine", "lon": 5.5579314928211838, "lat": 47.553218215094361 }, "geometry": { "type": "Point", "coordinates": [ 5.557931492821184, 47.553218215094361 ] } },
+{ "type": "Feature", "properties": { "candidat": "ZEMMOUR Éric", "lieu": "Le Chesnay-Rocquencourt (Yvelines)", "explication": "27% de suffrage pour ZEMMOUR Éric", "lon": 2.1351629242827608, "lat": 48.816142261683062 }, "geometry": { "type": "Point", "coordinates": [ 2.135162924282761, 48.816142261683062 ] } },
+{ "type": "Feature", "properties": { "candidat": "ARTHAUD Nathalie", "lieu": "Pantin (Seine-Saint-Denis)", "explication": "2% de suffrage pour ARTHAUD Nathalie", "lon": 2.4087099319885361, "lat": 48.899563498174892 }, "geometry": { "type": "Point", "coordinates": [ 2.408709931988536, 48.899563498174892 ] } }
+]
+}
