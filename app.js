@@ -4,7 +4,7 @@
 
 // ---------- Configuration ----------
 const CONFIG = {
-  geojsonUrl: "data/points_test3.geojson",          // ton fichier de points
+  geojsonUrl: "data/points_test.geojson",          // ton fichier de points
   panoramaxApi: "https://api.panoramax.xyz/api", // méta-catalogue Panoramax
   nbQuestions: 10,
   // Rayons de recherche successifs (mètres) autour du point pour trouver une photo
