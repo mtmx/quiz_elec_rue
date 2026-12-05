@@ -4,30 +4,50 @@
 
 // ---------- Configuration ----------
 const CONFIG = {
-  geojsonUrl: "data/points_test.geojson",          // ton fichier de points
+  geojsonUrl: "data/points_test5.geojson",          // ton fichier de points
   panoramaxApi: "https://api.panoramax.xyz/api", // méta-catalogue Panoramax
   nbQuestions: 10,
-  // Rayons de recherche successifs (mètres) autour du point pour trouver une photo
-  searchRadii: [30, 80, 200],
+  // Les points sont supposés déjà bien couverts (qualité, urbain) : recherche courte et unique.
+  // On essaie ces rayons (en mètres) dans l'ordre, et on s'arrête dès qu'une photo est trouvée.
+  searchRadii: [50, 100],
+
+  // --- Navigation par double-clic dans la rue ---
+  doubleClic: { distMinM: 6, distMaxM: 40, distHorizonM: 25, hauteurCameraM: 2.5 },
 };
 
-// Les 12 candidats du 1er tour 2022 (ordre officiel du tirage au sort).
+// Les 12 candidats du 1er tour 2022, dans l'ordre d'affichage du menu.
 // Le champ "candidat" du GeoJSON doit correspondre à l'un de ces noms
 // (la comparaison ignore majuscules et accents, et accepte le nom seul : "Macron").
 const CANDIDATS = [
   "Nathalie Arthaud",
+  "Philippe Poutou",
   "Fabien Roussel",
-  "Emmanuel Macron",
-  "Jean Lassalle",
-  "Marine Le Pen",
-  "Éric Zemmour",
   "Jean-Luc Mélenchon",
   "Anne Hidalgo",
   "Yannick Jadot",
+  "Emmanuel Macron",
+  "Jean Lassalle",
   "Valérie Pécresse",
-  "Philippe Poutou",
   "Nicolas Dupont-Aignan",
+  "Marine Le Pen",
+  "Éric Zemmour",
 ];
+
+// Couleur associée à chaque candidat (même ordre que ci-dessus)
+const COULEURS = {
+  "Nathalie Arthaud": "#a0190d",
+  "Philippe Poutou": "#f7704a",
+  "Fabien Roussel": "#cc0000",
+  "Jean-Luc Mélenchon": "#dc2b1b",
+  "Anne Hidalgo": "#f19ec8",
+  "Yannick Jadot": "#41ab5d",
+  "Emmanuel Macron": "#ffd75c",
+  "Jean Lassalle": "#cfe9f7",
+  "Valérie Pécresse": "#78bce0",
+  "Nicolas Dupont-Aignan": "#0089c4",
+  "Marine Le Pen": "#83726d",
+  "Éric Zemmour": "#131413",
+};
 
 // ---------- État ----------
 let allPoints = [];   // tous les points du GeoJSON
@@ -137,30 +157,30 @@ async function loadPoints() {
 }
 
 // ---------- Recherche d'une photo Panoramax près d'un point ----------
+// Pas de filtre : on prend simplement la photo la plus proche.
 async function findPicture([lon, lat]) {
   for (const r of CONFIG.searchRadii) {
     const dLat = r / 111320;
     const dLon = r / (111320 * Math.cos((lat * Math.PI) / 180));
     const bbox = [lon - dLon, lat - dLat, lon + dLon, lat + dLat].join(",");
-    const url = `${CONFIG.panoramaxApi}/search?bbox=${bbox}&limit=30`;
-
     try {
-      const res = await fetch(url);
+      const res = await fetch(`${CONFIG.panoramaxApi}/search?bbox=${bbox}&limit=20`);
       if (!res.ok) continue;
       const data = await res.json();
       const feats = (data.features || []).filter((f) => f.geometry?.coordinates && f.collection);
       if (feats.length === 0) continue;
-
-      feats.sort(
-        (a, b) => distance(a.geometry.coordinates, [lon, lat]) - distance(b.geometry.coordinates, [lon, lat])
-      );
-      const best = feats[0];
-      return { id: best.id, sequence: best.collection };
+      let best = feats[0], bestD = Infinity;
+      for (const f of feats) {
+        const d = distance(f.geometry.coordinates, [lon, lat]);
+        if (d < bestD) { best = f; bestD = d; }
+      }
+      const [plon, plat] = best.geometry.coordinates;
+      return { id: best.id, sequence: best.collection, lon: plon, lat: plat };
     } catch (e) {
       console.warn("Erreur API Panoramax :", e);
     }
   }
-  return null; // aucune photo trouvée
+  return null;
 }
 
 // ---------- Affichage de la photo ----------
@@ -178,18 +198,90 @@ function showViewer(picture) {
   viewer.setAttribute("widgets", "false");
   viewer.setAttribute("url-parameters", "false");
   container.appendChild(viewer);
+  enableDoubleClickMove(viewer, [picture.lon, picture.lat]);
+}
+
+// ---------- Navigation par double-clic ----------
+/** Position à `dist` mètres de [lon, lat] dans la direction `heading` (degrés, 0 = nord). */
+function destination([lon, lat], heading, dist) {
+  const h = (heading * Math.PI) / 180;
+  return [
+    lon + (dist * Math.sin(h)) / (111320 * Math.cos((lat * Math.PI) / 180)),
+    lat + (dist * Math.cos(h)) / 111320,
+  ];
+}
+
+/**
+ * Double-clic dans la photo → on avance vers l'endroit cliqué.
+ * Cap = cap de la vue + écart horizontal du clic ; distance estimée d'après la hauteur du clic
+ * (plus il est bas, plus c'est proche). On demande ensuite à Panoramax la photo la plus proche.
+ */
+function enableDoubleClickMove(viewer, startPos) {
+  const D = CONFIG.doubleClic;
+  let here = startPos;
+  let tries = 0;
+
+  const attach = () => {
+    const psv = viewer.psv;
+    if (!psv || typeof psv.addEventListener !== "function") {
+      if (viewer.isConnected && tries++ < 75) setTimeout(attach, 200);
+      else console.warn("Double-clic : visionneuse introuvable, navigation par double-clic désactivée.");
+      return;
+    }
+
+    psv.addEventListener("picture-loaded", (e) => {
+      const d = e.detail ?? e.data;
+      if (d && Number.isFinite(d.lon) && Number.isFinite(d.lat)) here = [d.lon, d.lat];
+    });
+
+    psv.addEventListener("dblclick", (e) => {
+      try {
+        const d = e.data;
+        if (!d || !here) return;
+        const center = psv.getPosition(); // { yaw, pitch } en radians
+        let dYaw = d.yaw - center.yaw;
+        dYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw)); // ramené dans [-π, π]
+        const heading = (psv.getXY().x + (dYaw * 180) / Math.PI + 360) % 360;
+
+        // Clic sous l'horizon : distance = hauteur caméra / tan(angle sous l'horizon)
+        const dist = d.pitch < -0.08
+          ? Math.min(D.distMaxM, Math.max(D.distMinM, D.hauteurCameraM / Math.tan(-d.pitch)))
+          : D.distHorizonM;
+
+        const [lon, lat] = destination(here, heading, dist);
+        psv.goToPosition(lat, lon);
+      } catch (err) {
+        console.warn("Double-clic : déplacement impossible", err);
+      }
+    });
+  };
+  attach();
 }
 
 // ---------- Déroulé du quiz ----------
+/** Pioche des points jusqu'à en trouver un avec photo. null si le paquet est épuisé. */
+async function prepare() {
+  while (pool.length > 0) {
+    const point = pool.pop();
+    const picture = await findPicture(point.coords);
+    if (picture) return { point, picture };
+    console.warn("Pas de photo Panoramax près de", point.coords, "— point suivant.");
+  }
+  return null;
+}
+
+let upcoming = null; // question suivante, préparée pendant que l'utilisateur répond
+
 function startQuiz() {
   pool = shuffle(allPoints);
   questions = [];
+  upcoming = null;
   show("quiz");
   nextQuestion();
 }
 
 async function nextQuestion() {
-  if (questions.length >= CONFIG.nbQuestions || pool.length === 0) {
+  if (questions.length >= CONFIG.nbQuestions) {
     return endQuiz();
   }
 
@@ -204,17 +296,13 @@ async function nextQuestion() {
   $("viewer-status").hidden = false;
   $("viewer-status").textContent = "Recherche d'une photo…";
 
-  // On pioche des points jusqu'à en trouver un couvert par Panoramax.
-  let point, picture;
-  while (pool.length > 0) {
-    point = pool.pop();
-    picture = await findPicture(point.coords);
-    if (picture) break;
-    console.warn("Pas de photo Panoramax près de", point.coords, "— point suivant.");
-    point = null;
-  }
+  const ready = await (upcoming ?? prepare());
+  upcoming = null;
+  if (!ready) return endQuiz();
+  const { point, picture } = ready;
 
-  if (!point) return endQuiz();
+  // Pendant que l'utilisateur réfléchit, on prépare déjà la question suivante.
+  if (questions.length + 1 < CONFIG.nbQuestions) upcoming = prepare();
 
   current = { point, picture, answer: null, correct: false };
   $("viewer-status").hidden = true;
@@ -229,6 +317,7 @@ function renderChoices(disabled) {
     const b = document.createElement("button");
     b.className = "btn choice";
     b.textContent = c;
+    b.style.setProperty("--cand", COULEURS[c] || "#999");
     b.disabled = disabled;
     b.addEventListener("click", () => answer(c));
     box.appendChild(b);
@@ -258,7 +347,7 @@ function answer(choice) {
   lieu.hidden = !current.point.lieu;
   $("explanation").textContent = current.point.explication;
 
-  const isLast = questions.length >= CONFIG.nbQuestions || pool.length === 0;
+  const isLast = questions.length >= Math.min(CONFIG.nbQuestions, allPoints.length);
   $("btn-next").textContent = isLast ? "Voir le bilan" : "Question suivante";
   $("feedback").hidden = false;
   // Sur un petit écran, le bloc de résultat peut être sous la liste : on le fait apparaître
